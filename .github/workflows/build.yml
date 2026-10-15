@@ -1,0 +1,117 @@
+name: Build binaries
+
+# This workflow builds prebuilt binaries of the upstream project
+# (shirokhorshid/psiphon-tunnel-core). It exists only for distribution
+# convenience; see README.md for provenance and attribution.
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+      - master
+    paths-ignore:
+      - '**.md'
+      - 'LICENSE'
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+
+env:
+  GO_VERSION: '1.26.8'
+
+jobs:
+  build:
+    name: Build ${{ matrix.target }}
+    runs-on: ubuntu-latest
+
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: linux
+            goos: linux
+            goarch: amd64
+            binary: psiphon-tunnel-core-sunandlion
+            archive: psiphon-tunnel-core-sunandlion-linux-x86_64.tar.gz
+            pack: tar
+          - target: windows
+            goos: windows
+            goarch: amd64
+            binary: psiphon-tunnel-core-sunandlion.exe
+            archive: psiphon-tunnel-core-sunandlion-windows-x86_64.zip
+            pack: zip
+
+    steps:
+      - name: Clone repository
+        uses: actions/checkout@v4
+
+      - name: Install Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: ${{ env.GO_VERSION }}
+
+      - name: Check environment
+        run: |
+          echo "Go version: $(go version)"
+          echo "Go module: $(head -1 go.mod)"
+
+      - name: Build ConsoleClient
+        env:
+          GOOS: ${{ matrix.goos }}
+          GOARCH: ${{ matrix.goarch }}
+          CGO_ENABLED: '0'
+          GOFLAGS: '-mod=vendor'
+        run: |
+          BUILDDATE=$(date --iso-8601=seconds)
+          BUILDREV=$(git rev-parse --short=10 HEAD)
+          GOVERSION=$(go version | awk '{print $3}')
+
+          LDFLAGS="-s -w"
+          LDFLAGS="$LDFLAGS -X github.com/Psiphon-Labs/psiphon-tunnel-core/psiphon/common/buildinfo.buildDate=$BUILDDATE"
+          LDFLAGS="$LDFLAGS -X github.com/Psiphon-Labs/psiphon-tunnel-core/psiphon/common/buildinfo.buildRepo=https://github.com/shirokhorshid/psiphon-tunnel-core"
+          LDFLAGS="$LDFLAGS -X github.com/Psiphon-Labs/psiphon-tunnel-core/psiphon/common/buildinfo.buildRev=$BUILDREV"
+          LDFLAGS="$LDFLAGS -X github.com/Psiphon-Labs/psiphon-tunnel-core/psiphon/common/buildinfo.goVersion=$GOVERSION"
+
+          go build -trimpath -ldflags "$LDFLAGS" -o "${{ matrix.binary }}" ./ConsoleClient
+
+          ls -la "${{ matrix.binary }}"
+          file "${{ matrix.binary }}"
+
+      - name: Package
+        run: |
+          mkdir -p staging dist
+          cp "${{ matrix.binary }}" staging/
+          if [ "${{ matrix.pack }}" = "tar" ]; then
+            tar -C staging -czf "dist/${{ matrix.archive }}" "${{ matrix.binary }}"
+          else
+            (cd staging && zip -q "../dist/${{ matrix.archive }}" "${{ matrix.binary }}")
+          fi
+          # Verify the archive contains the binary at its root
+          if [ "${{ matrix.pack }}" = "tar" ]; then
+            tar -tzf "dist/${{ matrix.archive }}"
+          else
+            python3 -c "import zipfile,sys; names=zipfile.ZipFile('dist/${{ matrix.archive }}').namelist(); print(names); sys.exit(0 if names==['${{ matrix.binary }}'] else 1)"
+          fi
+          ls -la dist
+          sha256sum "dist/${{ matrix.archive }}" > "dist/${{ matrix.archive }}.sha256"
+          cat "dist/${{ matrix.archive }}.sha256"
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.archive }}
+          path: dist/*
+          if-no-files-found: error
+
+      - name: Attach to release
+        if: github.event_name == 'release'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release upload "${{ github.event.release.tag_name }}" \
+            "dist/${{ matrix.archive }}" \
+            "dist/${{ matrix.archive }}.sha256" \
+            --clobber
