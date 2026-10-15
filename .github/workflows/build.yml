@@ -96,7 +96,8 @@ jobs:
             python3 -c "import zipfile,sys; names=zipfile.ZipFile('dist/${{ matrix.archive }}').namelist(); print(names); sys.exit(0 if names==['${{ matrix.binary }}'] else 1)"
           fi
           ls -la dist
-          sha256sum "dist/${{ matrix.archive }}" > "dist/${{ matrix.archive }}.sha256"
+          # Record only the basename so `sha256sum -c` works after download
+          (cd dist && sha256sum "${{ matrix.archive }}" > "${{ matrix.archive }}.sha256")
           cat "dist/${{ matrix.archive }}.sha256"
 
       - name: Upload artifact
