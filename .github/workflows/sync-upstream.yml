@@ -1,0 +1,60 @@
+name: Sync upstream
+
+# Periodically pulls the latest source from the upstream project
+# (shirokhorshid/psiphon-tunnel-core, branch shirokhorshid) into this
+# mirror, so new upstream versions are reflected here automatically.
+# Protected paths (.github, README.md, config-examples, docs/upstream)
+# are kept as-is so this repo's build workflow and documentation survive.
+
+on:
+  schedule:
+    - cron: '0 6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    name: Sync from upstream
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout this repository
+        uses: actions/checkout@v4
+        with:
+          path: target
+          fetch-depth: 0
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Checkout upstream
+        uses: actions/checkout@v4
+        with:
+          repository: shirokhorshid/psiphon-tunnel-core
+          ref: shirokhorshid
+          path: upstream
+          fetch-depth: 1
+
+      - name: Sync source files
+        run: |
+          cd target
+          rsync -a --delete \
+            --exclude='.git/' \
+            --exclude='.github/' \
+            --exclude='README.md' \
+            --exclude='config-examples/' \
+            --exclude='docs/upstream/' \
+            ../upstream/ ./
+          git add -A
+          if git diff --cached --quiet; then
+            echo "No changes to sync."
+            exit 0
+          fi
+          git -c user.name='github-actions[bot]' -c user.email='github-actions[bot]@users.noreply.github.com' \
+            commit -m "Sync from upstream shirokhorshid/psiphon-tunnel-core (shirokhorshid)"
+          git push origin main
+
+      - name: Trigger build
+        run: |
+          cd target
+          # Push above already triggers build.yml on main
+          echo "Sync complete; build workflow will run on push."
