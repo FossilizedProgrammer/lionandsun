@@ -54,7 +54,8 @@ jobs:
           git push origin main
 
       - name: Trigger build
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          cd target
-          # Push above already triggers build.yml on main
-          echo "Sync complete; build workflow will run on push."
+          gh workflow run build.yml --repo ${{ github.repository }} || true
+          echo "Sync complete; build triggered."
