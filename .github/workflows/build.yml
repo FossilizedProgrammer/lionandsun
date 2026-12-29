@@ -34,14 +34,14 @@ jobs:
           - target: linux
             goos: linux
             goarch: amd64
-            binary: psiphon-tunnel-core-sunandlion
-            archive: psiphon-tunnel-core-sunandlion-linux-x86_64.tar.gz
+            binary: psiphon-tunnel-core-lionandsun
+            archive: psiphon-tunnel-core-lionandsun-linux-x86_64.tar.gz
             pack: tar
           - target: windows
             goos: windows
             goarch: amd64
-            binary: psiphon-tunnel-core-sunandlion.exe
-            archive: psiphon-tunnel-core-sunandlion-windows-x86_64.zip
+            binary: psiphon-tunnel-core-lionandsun.exe
+            archive: psiphon-tunnel-core-lionandsun-windows-x86_64.zip
             pack: zip
 
     steps:
