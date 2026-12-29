@@ -1,4 +1,4 @@
-sunandlion — Prebuilt Psiphon Tunnel Core Binaries
+lionandsun — Prebuilt Psiphon Tunnel Core Binaries
 ==================================================
 
 > **This is not my project.** I did not write this software.
@@ -31,13 +31,13 @@ workflow in `.github/workflows/build.yml`.
 
 | Asset | Platform | Contents |
 |---|---|---|
-| `psiphon-tunnel-core-sunandlion-linux-x86_64.tar.gz` | Linux x86_64 | `psiphon-tunnel-core-sunandlion` |
-| `psiphon-tunnel-core-sunandlion-windows-x86_64.zip` | Windows x86_64 | `psiphon-tunnel-core-sunandlion.exe` |
+| `psiphon-tunnel-core-lionandsun-linux-x86_64.tar.gz` | Linux x86_64 | `psiphon-tunnel-core-lionandsun` |
+| `psiphon-tunnel-core-lionandsun-windows-x86_64.zip` | Windows x86_64 | `psiphon-tunnel-core-lionandsun.exe` |
 
 After extracting on Linux, make the binary executable:
 
 ```bash
-chmod +x psiphon-tunnel-core-sunandlion
+chmod +x psiphon-tunnel-core-lionandsun
 ```
 
 Building Locally
@@ -48,11 +48,11 @@ Requires Go (see `go.mod` for the version). Dependencies are vendored.
 ```bash
 # Linux
 CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -mod=vendor -trimpath \
-  -ldflags "-s -w" -o psiphon-tunnel-core-sunandlion ./ConsoleClient
+  -ldflags "-s -w" -o psiphon-tunnel-core-lionandsun ./ConsoleClient
 
 # Windows
 CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -mod=vendor -trimpath \
-  -ldflags "-s -w" -o psiphon-tunnel-core-sunandlion.exe ./ConsoleClient
+  -ldflags "-s -w" -o psiphon-tunnel-core-lionandsun.exe ./ConsoleClient
 ```
 
 Original Upstream README
