@@ -1571,6 +1571,16 @@ loop:
 				connectedTunnel.dialParams.ServerEntry.GetDiagnosticID(),
 				connectedTunnel.dialParams.TunnelProtocol)
 
+			if key := controller.config.serverPreferenceHashKey; key != nil &&
+				connectedTunnel.dialParams.ServerEntry.Tag != "" {
+
+				NoticeConnectedServerHash(
+					ServerPreferenceHash(key, connectedTunnel.dialParams.ServerEntry.Tag),
+					connectedTunnel.dialParams.ServerEntry.Region,
+					connectedTunnel.dialParams.TunnelProtocol,
+					serverEntrySupportedProtocols(connectedTunnel.dialParams.ServerEntry))
+			}
+
 			NoticeConnectedServerRegion(connectedTunnel.dialParams.ServerEntry.Region)
 
 			// Emit notice for Conduit proxy country when using inproxy protocols
